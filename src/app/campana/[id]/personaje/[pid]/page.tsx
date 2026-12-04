@@ -18,6 +18,7 @@ import { evaluate } from "@/engine/formula";
 import { describe } from "@/engine/dice";
 import { RollLog } from "@/components/RollLog";
 import { RollDetail } from "@/components/RollDetail";
+import { DiceTray, useDiceThrow } from "@/components/dice";
 import { Backdrop } from "@/components/Backdrop";
 import { ART, PORTRAITS, portraitSrc } from "@/lib/art";
 
@@ -29,6 +30,7 @@ export default function CharacterPage() {
   const character = campaign?.characters.find((ch) => ch.id === pid);
   const system = campaign ? getSystem(campaign.systemId) : undefined;
   const [last, setLast] = useState<{ roll: SheetRoll; n: number } | null>(null);
+  const dice = useDiceThrow();
 
   if (!ready) return null;
   if (!campaign || !character || !system) {
@@ -47,6 +49,7 @@ export default function CharacterPage() {
   const doRoll = (rollId: string, variantId?: string) => {
     const r = performRoll(system, character.values, rollId, variantId);
     setLast((prev) => ({ roll: r, n: (prev?.n ?? 0) + 1 }));
+    dice.toss(r.result);
     actions.logRoll(campaign.id, {
       characterId: character.id,
       characterName: character.name,
@@ -70,6 +73,7 @@ export default function CharacterPage() {
   return (
     <div className="space-y-6 pt-6">
       <Backdrop src={ART.campaign} />
+      <DiceTray roll={dice.current} />
       <Link href={`/campana/${campaign.id}`} className="text-sm text-mist hover:text-parchment">
         ← {campaign.name}
       </Link>
@@ -185,7 +189,7 @@ function PortraitPicker({
 function LastRoll({ roll }: { roll: SheetRoll }) {
   const tone = roll.success === undefined ? "text-gold" : roll.success ? "text-emerald-300" : "text-blood";
   return (
-    <div className="panel roll-in flex items-center gap-4 px-5 py-3">
+    <div className="panel roll-in flex items-center gap-4 px-5 py-3" style={{ animationDelay: "1.3s" }}>
       <span className={`font-display text-5xl tabular-nums ${tone}`}>{roll.result.total}</span>
       <span className="text-sm">
         <span className="block text-parchment">{roll.def.label}</span>

@@ -6,6 +6,8 @@ import { generateCave, generateDungeon, type Dungeon } from "@/engine/dungeon";
 import type { Token } from "@/components/table/Table3D";
 import type { PaintedMapInfo } from "@/components/table/PaintedMap";
 import { PORTRAITS } from "@/lib/art";
+import { DiceTray, useDiceThrow } from "@/components/dice";
+import { DiceBar } from "@/components/dice/DiceBar";
 
 const Table3D = dynamic(() => import("@/components/table/Table3D"), {
   ssr: false,
@@ -49,6 +51,7 @@ export default function TablePage() {
   const dungeon = useMemo(() => (painted ? generateCave(42) : generateDungeon(seed)), [painted, seed]);
   const [tokens, setTokens] = useState<Token[]>(() => placeParty(generateCave(42)));
   const [selected, setSelected] = useState<string | null>("ysolde");
+  const dice = useDiceThrow();
 
   const switchTo = (m: Mode, s = seed) => {
     setMode(m);
@@ -103,7 +106,11 @@ export default function TablePage() {
             </button>
           ))}
         </div>
+        <div className="pointer-events-none absolute right-4 bottom-4">
+          <DiceBar who={tokens.find((t) => t.id === selected)?.name.split(" ")[0] ?? "DM"} onRoll={dice.toss} />
+        </div>
       </div>
+      <DiceTray roll={dice.current} />
     </div>
   );
 }
