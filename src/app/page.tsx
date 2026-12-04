@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { actions, useStore } from "@/lib/store";
 import { SYSTEMS, getSystem } from "@/systems";
+import { Backdrop } from "@/components/Backdrop";
+import { ART } from "@/lib/art";
 
 export default function Home() {
   const { campaigns, ready } = useStore();
@@ -22,12 +24,13 @@ export default function Home() {
 
   return (
     <div className="space-y-14">
-      <section className="rise pt-10 text-center sm:pt-16">
-        <p className="font-display text-xs tracking-[0.3em] text-ember uppercase">El sandbox para roleros</p>
+      <Backdrop src={ART.home} />
+      <section className="rise flex min-h-[52vh] flex-col items-center justify-end pt-10 text-center">
+        <p className="font-display text-xs tracking-[0.3em] text-teal uppercase">El sandbox para roleros</p>
         <h1 className="rune-title mx-auto mt-4 max-w-3xl text-4xl leading-tight font-bold sm:text-6xl">
           Vos creás el mundo. Tu mesa lo juega.
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-mist">
+        <p className="mx-auto mt-5 max-w-xl text-lg text-parchment/85">
           Elegí un sistema de reglas, armá tu campaña e invitá a tus jugadores. Fichas, tiradas y estados se adaptan
           solos al sistema.
         </p>

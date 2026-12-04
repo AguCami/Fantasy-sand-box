@@ -7,6 +7,8 @@ import { actions, useStore } from "@/lib/store";
 import { getSystem } from "@/systems";
 import { computeResourceMax, defaultValues } from "@/engine/system";
 import { RollLog } from "@/components/RollLog";
+import { Backdrop } from "@/components/Backdrop";
+import { ART, portraitSrc } from "@/lib/art";
 
 export default function CampaignPage() {
   const { id } = useParams<{ id: string }>();
@@ -55,7 +57,8 @@ export default function CampaignPage() {
 
   return (
     <div className="space-y-8 pt-6">
-      <header className="rise">
+      <Backdrop src={ART.campaign} />
+      <header className="rise flex min-h-[34vh] flex-col justify-end">
         <p className="text-xs tracking-wider text-ember uppercase">{system?.name ?? "Sistema desconocido"}</p>
         <h1 className="rune-title mt-2 text-4xl font-bold sm:text-5xl">{campaign.name}</h1>
         {campaign.pitch && <p className="mt-3 max-w-2xl text-lg text-mist">{campaign.pitch}</p>}
@@ -75,9 +78,18 @@ export default function CampaignPage() {
                       href={`/campana/${campaign.id}/personaje/${ch.id}`}
                       className="group flex items-center gap-4 rounded-xl border border-edge bg-black/20 p-4 transition-colors hover:border-gold-soft"
                     >
-                      <span className="font-display flex size-12 shrink-0 items-center justify-center rounded-full border border-gold-soft/60 bg-gradient-to-b from-ember/30 to-transparent text-lg text-gold">
-                        {ch.name.slice(0, 1).toUpperCase()}
-                      </span>
+                      {portraitSrc(ch.portrait) ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={portraitSrc(ch.portrait)}
+                          alt=""
+                          className="portrait-frame size-16 shrink-0 object-cover object-top"
+                        />
+                      ) : (
+                        <span className="portrait-frame font-display flex size-16 shrink-0 items-center justify-center text-xl text-gold">
+                          {ch.name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
                       <span className="min-w-0">
                         <span className="font-display block truncate text-parchment group-hover:text-gold">
                           {ch.name}

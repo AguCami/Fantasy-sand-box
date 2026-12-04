@@ -1,6 +1,7 @@
 "use client";
 
 import type { RollLogEntry } from "@/lib/store";
+import { RollDetail } from "./RollDetail";
 
 export function RollLog({ log, onClear }: { log: RollLogEntry[]; onClear?: () => void }) {
   return (
@@ -32,7 +33,7 @@ export function RollLog({ log, onClear }: { log: RollLogEntry[]; onClear?: () =>
                 </span>
               </div>
               <p className="mt-1 text-xs text-mist/80 tabular-nums">
-                {e.notation} → {e.detail}
+                {e.notation} → <RollDetail text={e.detail} />
                 {e.target !== undefined && ` · objetivo ${e.target}`}
               </p>
               {(e.degree || e.success !== undefined) && (

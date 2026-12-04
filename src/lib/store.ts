@@ -16,6 +16,8 @@ export interface Character {
   /** Valor actual de cada recurso (vida, etc.). */
   current: Record<string, number>;
   conditions: string[];
+  /** Id de un retrato de la galería (src/lib/art.ts). */
+  portrait?: string;
   createdAt: number;
 }
 
@@ -97,9 +99,16 @@ function snapshot() {
   return state;
 }
 
+const isClient = () => {
+  load();
+  return true;
+};
+
 export function useStore(): State & { ready: boolean } {
   const s = useSyncExternalStore(subscribe, snapshot, () => EMPTY);
-  return { ...s, ready: loaded };
+  // true solo en el navegador, después de leer el almacenamiento local.
+  const ready = useSyncExternalStore(subscribe, isClient, () => false);
+  return { ...s, ready };
 }
 
 export const uid = () =>

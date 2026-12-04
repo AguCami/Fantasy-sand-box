@@ -17,6 +17,9 @@ import {
 import { evaluate } from "@/engine/formula";
 import { describe } from "@/engine/dice";
 import { RollLog } from "@/components/RollLog";
+import { RollDetail } from "@/components/RollDetail";
+import { Backdrop } from "@/components/Backdrop";
+import { ART, PORTRAITS, portraitSrc } from "@/lib/art";
 
 export default function CharacterPage() {
   const { id, pid } = useParams<{ id: string; pid: string }>();
@@ -66,11 +69,14 @@ export default function CharacterPage() {
 
   return (
     <div className="space-y-6 pt-6">
+      <Backdrop src={ART.campaign} />
       <Link href={`/campana/${campaign.id}`} className="text-sm text-mist hover:text-parchment">
         ← {campaign.name}
       </Link>
-      <header className="rise flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
+      <header className="rise flex flex-wrap items-end justify-between gap-6">
+        <div className="flex min-w-0 flex-1 items-end gap-6">
+          <PortraitPicker value={character.portrait} name={character.name} onChange={(portrait) => update((ch) => ({ ...ch, portrait }))} />
+        <div className="min-w-0 flex-1">
           <p className="text-xs tracking-wider text-ember uppercase">{system.name}</p>
           <input
             aria-label="Nombre del personaje"
@@ -85,6 +91,7 @@ export default function CharacterPage() {
             placeholder="Concepto del personaje"
             onBlur={(e) => update((ch) => ({ ...ch, concept: e.target.value }))}
           />
+        </div>
         </div>
         {last && <LastRoll key={last.n} roll={last.roll} />}
       </header>
@@ -113,6 +120,68 @@ export default function CharacterPage() {
   );
 }
 
+function PortraitPicker({
+  value,
+  name,
+  onChange,
+}: {
+  value?: string;
+  name: string;
+  onChange: (id: string | undefined) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const src = portraitSrc(value);
+  return (
+    <div className="relative shrink-0">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="portrait-frame group block h-44 w-36"
+        aria-label="Cambiar retrato"
+        aria-expanded={open}
+      >
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={`Retrato de ${name}`} className="size-full object-cover object-top" />
+        ) : (
+          <span className="font-display flex size-full items-center justify-center text-5xl text-gold">
+            {name.slice(0, 1).toUpperCase()}
+          </span>
+        )}
+        <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-xs text-parchment opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+          Cambiar retrato
+        </span>
+      </button>
+      {open && (
+        <div className="panel absolute top-full left-0 z-20 mt-2 flex gap-2 p-2">
+          {PORTRAITS.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => {
+                onChange(p.id);
+                setOpen(false);
+              }}
+              className={`portrait-frame h-24 w-20 ${value === p.id ? "ring-2 ring-teal" : ""}`}
+              aria-label={p.label}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.src} alt="" className="size-full object-cover object-top" />
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              onChange(undefined);
+              setOpen(false);
+            }}
+            className="portrait-frame font-display flex h-24 w-20 items-center justify-center text-sm text-mist"
+          >
+            Ninguno
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function LastRoll({ roll }: { roll: SheetRoll }) {
   const tone = roll.success === undefined ? "text-gold" : roll.success ? "text-emerald-300" : "text-blood";
   return (
@@ -120,7 +189,9 @@ function LastRoll({ roll }: { roll: SheetRoll }) {
       <span className={`font-display text-5xl tabular-nums ${tone}`}>{roll.result.total}</span>
       <span className="text-sm">
         <span className="block text-parchment">{roll.def.label}</span>
-        <span className="block text-mist tabular-nums">{describe(roll.result)}</span>
+        <span className="block text-mist tabular-nums">
+          <RollDetail text={describe(roll.result)} />
+        </span>
         {roll.success !== undefined && (
           <span className={`block ${tone}`}>{roll.degree ?? (roll.success ? "Éxito" : "Fallo")}</span>
         )}
