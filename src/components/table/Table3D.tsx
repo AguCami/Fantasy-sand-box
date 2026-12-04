@@ -1,11 +1,13 @@
 "use client";
 
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { Billboard, OrbitControls, Sparkles, useTexture } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { seeded, wallCells, type Dungeon } from "@/engine/dungeon";
+import { type Dungeon } from "@/engine/dungeon";
+import { Board } from "./Board";
+import { PaintedMap, type PaintedMapInfo } from "./PaintedMap";
 
 export interface Token {
   id: string;
@@ -18,6 +20,8 @@ export interface Token {
 
 interface Props {
   dungeon: Dungeon;
+  /** Si viene, se usa el mapa pintado en lugar de los bloques. */
+  map?: PaintedMapInfo;
   tokens: Token[];
   selected: string | null;
   onSelect: (id: string) => void;
@@ -33,25 +37,32 @@ export default function Table3D(props: Props) {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ position: [-6, 14, 13], fov: 42 }}
+      camera={{ position: [0, 21, 21], fov: 40 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
     >
       <color attach="background" args={["#070a0d"]} />
       <fog attach="fog" args={["#0b1216", 22, 48]} />
       <hemisphereLight args={["#5f9aa3", "#2a1a20", 1.1]} />
       <directionalLight
-        position={[-10, 20, 6]}
-        intensity={0.9}
+        position={[-16, 13, 5]}
+        intensity={1.25}
         color="#9cc4d2"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-22}
         shadow-camera-right={22}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
+        shadow-camera-top={22}
+        shadow-camera-bottom={-22}
+        shadow-bias={-0.0015}
       />
-      <Board {...props} />
-      <RoomLights dungeon={dungeon} />
+      <Suspense fallback={null}>
+        {props.map ? (
+          <PaintedMap map={props.map} dungeon={dungeon} selected={props.selected} onMove={props.onMove} />
+        ) : (
+          <Board dungeon={dungeon} selected={props.selected} onMove={props.onMove} />
+        )}
+      </Suspense>
+      {props.map ? <CaveLights dungeon={dungeon} /> : <RoomLights dungeon={dungeon} />}
       {props.tokens.map((t) => (
         <Standee
           key={t.id}
@@ -66,7 +77,7 @@ export default function Table3D(props: Props) {
         makeDefault
         target={[0, 0, 0]}
         minDistance={8}
-        maxDistance={42}
+        maxDistance={50}
         maxPolarAngle={1.15}
         enableDamping
       />
@@ -75,81 +86,6 @@ export default function Table3D(props: Props) {
         <Vignette offset={0.25} darkness={0.75} />
       </EffectComposer>
     </Canvas>
-  );
-}
-
-/** Pisos y paredes como instancias (una sola llamada de dibujo cada uno). */
-function Board({ dungeon, selected, onMove }: Props) {
-  const floorRef = useRef<THREE.InstancedMesh>(null);
-  const wallRef = useRef<THREE.InstancedMesh>(null);
-
-  const floors = useMemo(() => {
-    const out: { x: number; y: number }[] = [];
-    dungeon.grid.forEach((row, y) => row.forEach((c, x) => c && out.push({ x, y })));
-    return out;
-  }, [dungeon]);
-  const walls = useMemo(() => wallCells(dungeon), [dungeon]);
-
-  useLayoutEffect(() => {
-    const rand = seeded(dungeon.seed + 7);
-    const m = new THREE.Matrix4();
-    const c = new THREE.Color();
-    const stone = new THREE.Color("#7a6f62");
-    floors.forEach(({ x, y }, i) => {
-      const p = toWorld(dungeon, x, y);
-      m.makeTranslation(p.x, -0.1 + rand() * 0.04, p.z);
-      floorRef.current!.setMatrixAt(i, m);
-      c.copy(stone).offsetHSL((rand() - 0.5) * 0.04, (rand() - 0.5) * 0.08, (rand() - 0.5) * 0.12);
-      floorRef.current!.setColorAt(i, c);
-    });
-    floorRef.current!.instanceMatrix.needsUpdate = true;
-    if (floorRef.current!.instanceColor) floorRef.current!.instanceColor.needsUpdate = true;
-
-    const rock = new THREE.Color("#3a4047");
-    const s = new THREE.Vector3();
-    const q = new THREE.Quaternion();
-    walls.forEach(({ x, y }, i) => {
-      const p = toWorld(dungeon, x, y);
-      const h = 0.7 + rand() * 0.35;
-      s.set(1, h, 1);
-      m.compose(new THREE.Vector3(p.x, h / 2 - 0.1, p.z), q, s);
-      wallRef.current!.setMatrixAt(i, m);
-      c.copy(rock).offsetHSL(0, 0, (rand() - 0.5) * 0.08);
-      wallRef.current!.setColorAt(i, c);
-    });
-    wallRef.current!.instanceMatrix.needsUpdate = true;
-    if (wallRef.current!.instanceColor) wallRef.current!.instanceColor.needsUpdate = true;
-  }, [dungeon, floors, walls]);
-
-  const click = (e: ThreeEvent<MouseEvent>) => {
-    if (!selected || e.instanceId === undefined) return;
-    e.stopPropagation();
-    const { x, y } = floors[e.instanceId];
-    onMove(selected, x, y);
-  };
-
-  return (
-    <group>
-      <instancedMesh
-        key={`f${dungeon.seed}`}
-        ref={floorRef}
-        args={[undefined, undefined, floors.length]}
-        receiveShadow
-        onClick={click}
-      >
-        <boxGeometry args={[0.96, 0.2, 0.96]} />
-        <meshStandardMaterial roughness={0.95} />
-      </instancedMesh>
-      <instancedMesh key={`w${dungeon.seed}`} ref={wallRef} args={[undefined, undefined, walls.length]} castShadow receiveShadow>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={1} />
-      </instancedMesh>
-      {/* Base oscura debajo de todo */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.25, 0]} receiveShadow>
-        <planeGeometry args={[dungeon.width + 20, dungeon.height + 20]} />
-        <meshStandardMaterial color="#0b0f12" roughness={1} />
-      </mesh>
-    </group>
   );
 }
 
@@ -167,6 +103,26 @@ function RoomLights({ dungeon }: { dungeon: Dungeon }) {
       {rune && <RuneCircle position={[rune.x, 0.02, rune.z]} />}
     </>
   );
+}
+
+/** Luces suaves que respiran sobre las cámaras de la cueva: ámbar y turquesa alternados. */
+function CaveLights({ dungeon }: { dungeon: Dungeon }) {
+  return (
+    <>
+      {dungeon.rooms.map((r, i) => {
+        const p = toWorld(dungeon, r.x + 1, r.y + 1);
+        return <BreathingLight key={i} position={[p.x, 1.6, p.z]} color={i % 2 ? "#3cc8b9" : "#ff9a4a"} phase={i} />;
+      })}
+    </>
+  );
+}
+
+function BreathingLight({ position, color, phase }: { position: [number, number, number]; color: string; phase: number }) {
+  const light = useRef<THREE.PointLight>(null);
+  useFrame(({ clock }) => {
+    if (light.current) light.current.intensity = 7 + Math.sin(clock.elapsedTime * 1.3 + phase) * 1.5;
+  });
+  return <pointLight ref={light} position={position} color={color} distance={10} decay={1.4} />;
 }
 
 function Candle({ position, phase }: { position: [number, number, number]; phase: number }) {
@@ -251,7 +207,7 @@ function Standee({
           <meshBasicMaterial color={[0.4, 2.4, 2.2]} toneMapped={false} />
         </mesh>
       )}
-      <Billboard position={[0, 0.85, 0]} lockX lockZ>
+      <Billboard position={[0, 1.15, 0]} scale={1.5} lockX lockZ>
         {token.portrait ? <PortraitCard src={token.portrait} /> : <InitialCard name={token.name} color={token.color} />}
       </Billboard>
     </group>
