@@ -28,6 +28,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/" className="hover:text-parchment">
               Campañas
             </Link>
+            <Link href="/mesa" className="hover:text-parchment">
+              Mesa
+            </Link>
             <Link href="/sistemas" className="hover:text-parchment">
               Sistemas
             </Link>
