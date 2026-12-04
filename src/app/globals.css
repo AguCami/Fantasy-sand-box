@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-night: #0c0a0f;
+  --color-ink: #16121b;
+  --color-panel: #1d1720;
+  --color-edge: #3a2d2a;
+  --color-gold: #d9ad5b;
+  --color-gold-soft: #b08a48;
+  --color-ember: #e0733a;
+  --color-blood: #b4383a;
+  --color-parchment: #efe2c4;
+  --color-mist: #a99d8c;
+  --color-arcane: #7f8cf0;
+  --font-display: var(--font-cinzel), "Trajan Pro", Georgia, serif;
+  --font-serif: var(--font-garamond), Georgia, "Times New Roman", serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-night);
+  color: var(--color-parchment);
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Cielo nocturno con brasas: capa fija detrás de todo. */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgb(224 115 58 / 0.18), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(127 140 240 / 0.14), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgb(180 56 58 / 0.16), transparent 60%),
+    linear-gradient(180deg, #120e16 0%, #0c0a0f 60%, #08070a 100%);
+}
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Panel tallado con borde dorado tenue. */
+.panel {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgb(255 236 200 / 0.035), transparent 40%),
+    var(--color-panel);
+  border: 1px solid var(--color-edge);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 230 180 / 0.06),
+    0 20px 40px -20px rgb(0 0 0 / 0.8);
+}
+
+.rune-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #f6dc9e 0%, #d9ad5b 55%, #9b7334 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  letter-spacing: 0.05em;
+  font-size: 0.85rem;
+  padding: 0.65rem 1.1rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-gold-soft);
+  color: #1a1208;
+  background: linear-gradient(180deg, #f0cd85, #c8964a);
+  box-shadow: 0 6px 20px -8px rgb(217 173 91 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.4);
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), filter 160ms ease, box-shadow 160ms ease;
+  user-select: none;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-ghost {
+  color: var(--color-parchment);
+  background: rgb(255 240 210 / 0.04);
+  border-color: var(--color-edge);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .btn:hover {
+    filter: brightness(1.08);
+  }
+  .btn-ghost:hover {
+    border-color: var(--color-gold-soft);
+    filter: none;
+  }
+}
+
+.field {
+  width: 100%;
+  background: rgb(0 0 0 / 0.3);
+  border: 1px solid var(--color-edge);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  color: var(--color-parchment);
+  font-size: 1rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--color-gold-soft);
+  box-shadow: 0 0 0 3px rgb(217 173 91 / 0.15);
+}
+.field::placeholder {
+  color: rgb(169 157 140 / 0.6);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* Entrada de cada tirada en el registro. */
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.roll-in {
+  animation: roll-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 500ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roll-in,
+  .rise {
+    animation: none;
+  }
+  .btn {
+    transition: none;
+  }
+}
